@@ -157,6 +157,23 @@ class PoktanRepository {
     return PoktanReport.fromMap(rows.single);
   }
 
+  Future<void> setReportState(int id, String state) async {
+    if (!const {'active', 'archived', 'trash'}.contains(state)) {
+      throw ArgumentError.value(state, 'state');
+    }
+    final database = await _appDatabase.database;
+    final changed = await database.update(
+      'poktan_reports',
+      {
+        'record_state': state,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      where: 'id = ? AND record_state != ?',
+      whereArgs: [id, 'trash'],
+    );
+    if (changed == 0) throw StateError('Laporan distribusi tidak ditemukan.');
+  }
+
   String _dateOnly(DateTime date) {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');

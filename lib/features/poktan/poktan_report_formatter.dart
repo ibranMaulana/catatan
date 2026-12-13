@@ -18,20 +18,17 @@ abstract final class PoktanReportFormatter {
 
   static String format(PoktanReport report) {
     final date = DateTime.parse(report.reportDate);
-    final address = [
-      report.district.trim(),
-      report.regency.trim(),
-    ].where((part) => part.isNotEmpty).join(', ');
-    final lines = <String>[
-      'KELOMPOK TANI ${report.groupName.trim().toUpperCase()}',
+    final lines = _groupLines(
+      name: report.groupName,
+      hamlet: report.hamlet,
+      village: report.village,
+      district: report.district,
+      regency: report.regency,
+      contactName: report.contactName,
+      phone: report.phone,
+    );
+    lines.addAll([
       '',
-      if (report.hamlet.isNotEmpty) 'Dusun : ${report.hamlet}',
-      if (report.village.isNotEmpty) 'Desa : ${report.village}',
-      if (address.isNotEmpty) 'Kecamatan : $address',
-      '',
-      if (report.contactName.isNotEmpty) 'Nama : ${report.contactName}',
-      if (report.phone.isNotEmpty) 'No. HP : ${report.phone}',
-      if (report.contactName.isNotEmpty || report.phone.isNotEmpty) '',
       'Tanggal : ${date.day} ${_months[date.month - 1]} ${date.year}',
       'Lokasi Pengiriman:',
       report.deliveryLocation,
@@ -40,8 +37,53 @@ abstract final class PoktanReportFormatter {
       if (report.additionalNote.isNotEmpty) '',
       if (report.additionalNote.isNotEmpty)
         'Keterangan : ${report.additionalNote}',
-    ];
+    ]);
     return lines.join('\n');
+  }
+
+  static String formatGroup(Poktan group) {
+    final lines = _groupLines(
+      name: group.name,
+      hamlet: group.hamlet,
+      village: group.village,
+      district: group.district,
+      regency: group.regency,
+      contactName: group.contactName,
+      phone: group.phone,
+    );
+    if (group.deliveryLocation.isNotEmpty) {
+      lines.addAll(['', 'Lokasi Pengiriman:', group.deliveryLocation]);
+    }
+    if (group.description.isNotEmpty) {
+      lines.addAll(['', 'Keterangan : ${group.description}']);
+    }
+    return lines.join('\n');
+  }
+
+  static List<String> _groupLines({
+    required String name,
+    required String hamlet,
+    required String village,
+    required String district,
+    required String regency,
+    required String contactName,
+    required String phone,
+  }) {
+    final address = [
+      district.trim(),
+      regency.trim(),
+    ].where((part) => part.isNotEmpty).join(', ');
+    return [
+      'KELOMPOK TANI ${name.trim().toUpperCase()}',
+      '',
+      if (hamlet.isNotEmpty) 'Dusun : $hamlet',
+      if (village.isNotEmpty) 'Desa : $village',
+      if (address.isNotEmpty) 'Kecamatan : $address',
+      '',
+      if (contactName.isNotEmpty) 'Nama : $contactName',
+      if (phone.isNotEmpty) 'No. HP : $phone',
+      if (contactName.isNotEmpty || phone.isNotEmpty) '',
+    ];
   }
 
   static String _capitalize(String value) {

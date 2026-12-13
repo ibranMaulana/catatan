@@ -275,6 +275,46 @@ class _PoktanReportDetailScreenState extends State<PoktanReportDetailScreen> {
     }
   }
 
+  Future<void> _changeState({
+    required String state,
+    required String title,
+    required String message,
+    required String action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.repository.setReportState(widget.reportId, state);
+      if (mounted) Navigator.of(context).pop();
+    } on Exception {
+      if (mounted) _showStateError();
+    } on StateError {
+      if (mounted) _showStateError();
+    }
+  }
+
+  void _showStateError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Laporan belum berubah. Coba lagi.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -321,6 +361,28 @@ class _PoktanReportDetailScreenState extends State<PoktanReportDetailScreen> {
                 onPressed: () => _share(report, text),
                 icon: const Icon(Icons.share_outlined),
                 label: const Text('Bagikan'),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () => _changeState(
+                  state: 'archived',
+                  title: 'Arsipkan laporan?',
+                  message: 'Laporan tetap tersimpan dan bisa dipulihkan nanti.',
+                  action: 'Arsipkan',
+                ),
+                icon: const Icon(Icons.archive_outlined),
+                label: const Text('Arsipkan laporan'),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => _changeState(
+                  state: 'trash',
+                  title: 'Pindahkan laporan ke sampah?',
+                  message: 'Laporan bisa dipulihkan dari menu sampah.',
+                  action: 'Pindahkan',
+                ),
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: const Text('Pindahkan ke sampah'),
               ),
             ],
           );

@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_theme.dart';
+import '../archive/archive_screen.dart';
+import '../kas/kas_screen.dart';
+import '../notes/notes_list_screen.dart';
+import '../payroll/payroll_list_screen.dart';
 import '../poktan/poktan_list_screen.dart';
 import 'app_module.dart';
 import 'module_placeholder_screen.dart';
@@ -73,6 +77,14 @@ class _ModuleTile extends StatelessWidget {
         MaterialPageRoute<void>(
           builder: (context) => module == AppModule.poktan
               ? const PoktanListScreen()
+              : module == AppModule.kas
+              ? const KasScreen()
+              : module == AppModule.payroll
+              ? const PayrollListScreen()
+              : module == AppModule.notes
+              ? const NotesListScreen()
+              : module == AppModule.more
+              ? const ArchiveScreen()
               : ModulePlaceholderScreen(module: module),
         ),
       ),

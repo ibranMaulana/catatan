@@ -43,6 +43,21 @@ class AppDatabase {
     return openingDatabase;
   }
 
+  Future<String> get databasePath => _databasePath();
+
+  Future<Database> openReadOnlyDatabase(String path) {
+    return _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+    );
+  }
+
+  Future<void> flushAndClose() async {
+    final database = await this.database;
+    await database.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    await close();
+  }
+
   Future<Database> _openDatabase() async {
     final path = await _databasePath();
     return _factory.openDatabase(
