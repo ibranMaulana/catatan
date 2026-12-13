@@ -10,7 +10,7 @@ class CatatanApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Catatan Bapak',
+      title: 'Catatan',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const _DatabaseStartupScreen(),

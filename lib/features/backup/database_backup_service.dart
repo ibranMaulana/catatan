@@ -29,7 +29,7 @@ class DatabaseBackupService {
         '${date.year}${_twoDigits(date.month)}${_twoDigits(date.day)}_'
         '${_twoDigits(date.hour)}${_twoDigits(date.minute)}'
         '${_twoDigits(date.second)}';
-    return 'catatan_bapak_backup_$stamp.db';
+    return 'catatan_backup_$stamp.db';
   }
 
   Future<Uint8List> createBackupBytes() async {
@@ -144,7 +144,7 @@ class DatabaseBackupService {
     final tables = tableRows.map((row) => row['name'] as String).toSet();
     if (!_requiredTables.every(tables.contains)) {
       throw const FormatException(
-        'Struktur file backup tidak cocok dengan aplikasi Catatan Bapak.',
+        'Struktur file backup tidak cocok dengan aplikasi Catatan.',
       );
     }
 

@@ -1,4 +1,4 @@
-# Rencana Implementasi Catatan Bapak
+# Rencana Implementasi Catatan
 
 ## Status audit awal
 
@@ -25,7 +25,7 @@ SQLite menjadi sumber data utama. UI memanggil fungsi data lokal; formatter lapo
 ## Urutan tahap dan kriteria selesai
 
 1. **Fondasi** — Setelah Flutter tersedia, buat proyek Android, tema terang dan navigasi sederhana, skema SQLite berversi, migrasi awal, serta pengujian database dasar. Tinjau dahulu tiga dokumen spesifikasi ini sebelum mulai mengimplementasikan fitur.
-2. **Poktan** — CRUD kelompok, pencarian, arsip/pemulihan, laporan distribusi dan riwayat. Uji operasi CRUD, snapshot laporan, formatter, dan penyalinan teks.
+2. **Poktan** — CRUD kelompok, pencarian, arsip/pemulihan, dan salin format laporan dengan jumlah distribusi kosong. Uji operasi CRUD, formatter, dan penyalinan teks.
 3. **Kas** — saldo awal dan tanggal mulai, transaksi multi-arah, laporan harian/bulanan/tahunan/periode. Uji saldo dari transaksi, perubahan transaksi lama, penghapusan, dan formatter.
 4. **Gaji Mingguan** — periode, rincian petugas manual, salin nama dari periode sebelumnya, total dan laporan. Uji independensi periode, input kosong hasil salinan, total, serta duplikasi periode yang memerlukan konfirmasi.
 5. **Catatan Bebas, Arsip, dan Sampah** — catatan, pencarian, penyimpanan aman, arsip/pemulihan, soft delete/pemulihan, penghapusan permanen terkonfirmasi, dan salin teks.
@@ -48,9 +48,10 @@ Flutter Clipboard API (`Clipboard.setData`) memenuhi penyalinan teks tanpa packa
 ## Kemajuan
 
 - Tahap 1: proyek Android, tema, navigasi menu, startup database, dan skema SQLite v1 sudah dibuat.
-- Tahap 2: CRUD Poktan, pencarian, arsip/sampah, laporan distribusi dengan snapshot, formatter, salin teks, dan berbagi sudah dibuat.
+- Tahap 2: CRUD Poktan, pencarian, arsip/sampah, formatter, salin teks, dan berbagi sudah dibuat. Alur input/riwayat distribusi kemudian disederhanakan: jumlah dikosongkan pada teks salinan agar dapat diisi manual setelah ditempel.
+- Data lama pada tabel laporan distribusi tetap dipertahankan; UI baru tidak membuat riwayat distribusi.
 - Tahap 3: saldo kas dan transaksi manual, saldo berjalan, laporan periode, formatter, salin teks, serta pengarsipan/pemulihan transaksi sudah dibuat.
-- Tahap 4: rekap gaji mingguan, salin daftar petugas sebelumnya, total otomatis, laporan, formatter, salin/bagikan, dan pengarsipan sudah dibuat.
+- Tahap 4: rekap gaji mingguan dengan periode otomatis Senin–Sabtu, penyalinan nama petugas otomatis tanpa nilai hari/jam/upah, total otomatis, laporan, formatter, salin/bagikan, dan pengarsipan sudah dibuat.
 - Tahap 5: Catatan Bebas dengan simpan eksplisit, pencarian, salin/bagikan, arsip, sampah, pemulihan, serta penghapusan permanen terkonfirmasi sudah dibuat.
 - Tahap 6: backup SQLite bertimestamp, pemilihan lokasi/file, berbagi, validasi integritas/versi/struktur, salinan database sebelum restore, dan rollback bila restore gagal sudah dibuat.
 - Verifikasi lokal terakhir: `flutter analyze` dan `flutter test` lulus. Test backup/restore memakai database sementara; pemulihan pada perangkat Android lain belum diuji.

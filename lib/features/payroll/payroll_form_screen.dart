@@ -18,41 +18,97 @@ class PayrollFormScreen extends StatefulWidget {
 class _PayrollFormScreenState extends State<PayrollFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final List<_WorkerFields> _workers = [];
-  DateTime _startDate = DateTime.now().subtract(const Duration(days: 6));
-  DateTime _endDate = DateTime.now();
-  bool _loading = false;
+  late DateTime _startDate;
+  late DateTime _endDate;
+  bool _loading = true;
   bool _saving = false;
   String? _loadError;
+  String? _workerLoadMessage;
 
   bool get _isEditing => widget.periodId != null;
 
   @override
   void initState() {
     super.initState();
-    if (_isEditing) _loadPeriod();
+    final defaultPeriod = PayrollPeriodRange.forDate(DateTime.now());
+    _startDate = defaultPeriod.startDate;
+    _endDate = defaultPeriod.endDate;
+    if (_isEditing) {
+      _loadPeriod();
+    } else {
+      _loadPreviousWorkers();
+    }
   }
 
   Future<void> _loadPeriod() async {
-    setState(() => _loading = true);
     try {
       final period = await widget.repository.getPeriod(widget.periodId!);
       if (!mounted) return;
-      _startDate = DateTime.parse(period.startDate);
-      _endDate = DateTime.parse(period.endDate);
-      for (final worker in period.workers) {
-        _addWorker(
-          worker.name,
-          worker.workDays,
-          worker.workHours,
-          worker.wageAmount,
-        );
-      }
-      setState(() => _loading = false);
+      setState(() {
+        _startDate = DateTime.parse(period.startDate);
+        _endDate = DateTime.parse(period.endDate);
+        for (final worker in period.workers) {
+          _addWorker(
+            worker.name,
+            worker.workDays,
+            worker.workHours,
+            worker.wageAmount,
+          );
+        }
+        _loading = false;
+      });
     } on Exception {
-      if (mounted) setState(() => _loadError = 'Rekap tidak bisa dibuka.');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = 'Rekap tidak bisa dibuka.';
+        });
+      }
     } on StateError {
-      if (mounted) setState(() => _loadError = 'Rekap tidak bisa dibuka.');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = 'Rekap tidak bisa dibuka.';
+        });
+      }
     }
+  }
+
+  Future<void> _loadPreviousWorkers() async {
+    try {
+      final names = await widget.repository.getPreviousWorkerNames(
+        beforeDate: _startDate,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (names.isEmpty) {
+          _addWorker();
+          _workerLoadMessage =
+              'Belum ada rekap sebelumnya. Masukkan nama petugas.';
+        } else {
+          for (final name in names) {
+            _addWorker(name);
+          }
+          _workerLoadMessage =
+              'Nama disalin dari rekap terakhir. Isi hari, jam, dan upah baru.';
+        }
+        _loading = false;
+      });
+    } on Exception {
+      _showWorkerLoadFallback();
+    } on StateError {
+      _showWorkerLoadFallback();
+    }
+  }
+
+  void _showWorkerLoadFallback() {
+    if (!mounted) return;
+    setState(() {
+      _addWorker();
+      _workerLoadMessage =
+          'Nama sebelumnya tidak bisa dimuat. Masukkan nama petugas manual.';
+      _loading = false;
+    });
   }
 
   void _addWorker([
@@ -91,7 +147,7 @@ class _PayrollFormScreenState extends State<PayrollFormScreen> {
     final selected = await showDatePicker(
       context: context,
       initialDate: current,
-      firstDate: DateTime(2000),
+      firstDate: isEnd ? _startDate : DateTime(2000),
       lastDate: DateTime(2100),
       helpText: isEnd ? 'Pilih tanggal selesai' : 'Pilih tanggal mulai',
       cancelText: 'Batal',
@@ -106,42 +162,6 @@ class _PayrollFormScreenState extends State<PayrollFormScreen> {
         if (_endDate.isBefore(_startDate)) _endDate = _startDate;
       }
     });
-  }
-
-  Future<void> _copyPreviousNames() async {
-    try {
-      final names = await widget.repository.getPreviousWorkerNames(
-        beforeDate: _startDate,
-      );
-      if (!mounted) return;
-      if (names.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Belum ada rekap sebelumnya. Tambahkan petugas.'),
-          ),
-        );
-        return;
-      }
-      setState(() {
-        for (final worker in _workers) {
-          worker.dispose();
-        }
-        _workers
-          ..clear()
-          ..addAll(
-            names.map(
-              (name) =>
-                  _WorkerFields(name: name, onChanged: () => setState(() {})),
-            ),
-          );
-      });
-    } on Exception {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nama sebelumnya belum bisa disalin.')),
-        );
-      }
-    }
   }
 
   Future<bool> _confirmDuplicate() async {
@@ -244,7 +264,10 @@ class _PayrollFormScreenState extends State<PayrollFormScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             Text(
-              'Pilih periode kerja.',
+              _isEditing
+                  ? 'Periksa tanggal dan data petugas pada rekap ini.'
+                  : 'Periode otomatis Senin–Sabtu. Siapkan rekap paling lambat '
+                        'Jumat untuk gajian Sabtu.',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 12),
@@ -259,12 +282,16 @@ class _PayrollFormScreenState extends State<PayrollFormScreen> {
               icon: const Icon(Icons.event_outlined),
               label: Text('Selesai: ${_formatDate(_endDate)}'),
             ),
-            if (!_isEditing) ...[
+            if (!_isEditing && _workerLoadMessage != null) ...[
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _copyPreviousNames,
-                icon: const Icon(Icons.content_copy_rounded),
-                label: const Text('Salin nama periode sebelumnya'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    _workerLoadMessage!,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 24),

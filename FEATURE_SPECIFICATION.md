@@ -1,4 +1,4 @@
-# Spesifikasi Fitur Catatan Bapak
+# Spesifikasi Fitur Catatan
 
 ## Prinsip produk
 
@@ -16,10 +16,10 @@ Navigasi utama: Beranda, Poktan, Kas, Gaji Mingguan, Catatan Bebas. Arsip, Sampa
 
 - Tambah, lihat detail, edit, cari, arsipkan/pulihkan, dan hapus dengan konfirmasi.
 - Simpan informasi kelompok, alamat administratif, penanggung jawab, kontak, lokasi pengiriman, dan keterangan.
-- Buat beberapa laporan distribusi dari kelompok yang sama; tiap laporan mencatat tanggal, jumlah, satuan, lokasi, dan keterangan.
-- Simpan snapshot informasi kelompok pada laporan agar histori tetap sesuai saat profil berubah.
-- Riwayat laporan dapat dibuka dan disalin/dibagikan.
-- Formatter menghasilkan bentuk laporan yang diminta, termasuk judul kelompok, alamat, kontak, lokasi pengiriman, tanggal dan jumlah distribusi.
+- Sediakan **Salin teks** pada daftar kelompok. Teks laporan dibuat dari profil kelompok, dengan lokasi pengiriman dan baris `Distribusi Sebanyak :` yang sengaja dibiarkan kosong agar pengguna mengisi jumlah secara manual setelah menempelkan teks.
+- Tidak perlu membuat atau mengisi laporan distribusi di aplikasi, dan jangan tampilkan riwayat distribusi pada detail kelompok.
+- Data laporan distribusi yang mungkin sudah tersimpan tetap dipertahankan; perubahan alur tidak menghapus data lama.
+- Formatter menghasilkan bentuk laporan yang diminta dari data kelompok tanpa mengakses widget atau database.
 
 ### Kas
 
@@ -32,9 +32,9 @@ Navigasi utama: Beranda, Poktan, Kas, Gaji Mingguan, Catatan Bebas. Arsip, Sampa
 
 ### Gaji Mingguan
 
-- Buat, edit, dan tinjau rekap dengan tanggal mulai dan selesai.
+- Periode baru otomatis mengikuti pekan kalender berjalan, Senin–Sabtu. Jika rekap dibuka pada Minggu, tanggal otomatis mengacu pada Senin–Sabtu yang baru lewat. Siapkan rekap paling lambat Jumat untuk pembayaran Sabtu; tanggal tetap dapat diubah.
 - Nama petugas, hari kerja, jam kerja, serta nominal upah diinput manual; tidak ada tarif otomatis. Total adalah jumlah nominal tiap petugas.
-- Saat memulai dari periode sebelumnya, salin nama saja; kolom hari, jam, dan upah harus kosong. Periode lama tidak berubah. Nama dapat diubah, petugas ditambah, atau dihapus.
+- Saat membuat rekap, nama petugas otomatis disalin dari rekap sebelumnya; kolom hari, jam, dan upah tetap kosong untuk diisi ulang. Periode lama tidak berubah. Nama dapat diubah, petugas ditambah, atau dihapus.
 - Periode dengan tanggal identik memerlukan konfirmasi sebelum disimpan sebagai periode terpisah; jangan menimpa data terdahulu.
 - Formatter membuat daftar bernomor, periode, nilai per petugas, dan total dengan aturan tampilan nominal Rupiah yang konsisten.
 - **SALIN TEKS** dan **BAGIKAN** tersedia pada laporan.
@@ -61,7 +61,7 @@ Navigasi utama: Beranda, Poktan, Kas, Gaji Mingguan, Catatan Bebas. Arsip, Sampa
 
 ## Formatter teks
 
-Pisahkan formatter untuk Poktan/laporan distribusi, Kas, Gaji Mingguan, dan Catatan. Formatter menerima model/data yang diperlukan, memformat tanggal serta nominal secara konsisten, dan tidak melakukan query atau mengakses widget. Teks laporan berasal dari rekaman tersimpan, bukan hanya nilai form yang belum disimpan.
+Pisahkan formatter untuk format Poktan, data laporan distribusi lama, Kas, Gaji Mingguan, dan Catatan. Formatter menerima model/data yang diperlukan, memformat tanggal serta nominal secara konsisten, dan tidak melakukan query atau mengakses widget. Template Poktan memakai data kelompok tersimpan dan sengaja membiarkan jumlah distribusi kosong.
 
 ## Perilaku dan aksesibilitas
 

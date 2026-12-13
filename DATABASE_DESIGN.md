@@ -1,4 +1,4 @@
-# Rancangan Database Catatan Bapak
+# Rancangan Database Catatan
 
 Rancangan ini adalah skema awal untuk SQLite lokal, bukan migrasi yang sudah dijalankan. Gunakan primary key integer, foreign key yang aktif pada setiap koneksi, nominal Rupiah sebagai integer, dan waktu/tanggal dalam teks ISO 8601 (`YYYY-MM-DD` untuk tanggal kalender; timestamp UTC ISO 8601 untuk waktu perubahan).
 
@@ -26,6 +26,8 @@ Rancangan ini adalah skema awal untuk SQLite lokal, bukan migrasi yang sudah dij
 - `created_at`, `updated_at TEXT NOT NULL`
 
 Snapshot menjaga laporan historis tetap konsisten saat data kelompok diperbarui atau dipindahkan ke sampah. Perubahan data kelompok tidak boleh menulis ulang laporan lama.
+
+Tabel ini dipertahankan agar data lama tidak hilang. Alur Poktan saat ini tidak membuat atau menampilkan riwayat distribusi baru; laporan disalin dari data kelompok dengan jumlah distribusi kosong untuk diisi manual.
 
 ### `kas_accounts`
 

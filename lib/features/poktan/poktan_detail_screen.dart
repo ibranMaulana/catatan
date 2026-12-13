@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_theme.dart';
 import 'poktan_form_screen.dart';
 import 'poktan_models.dart';
-import 'poktan_report_screens.dart';
 import 'poktan_repository.dart';
 
 class PoktanDetailScreen extends StatefulWidget {
@@ -22,7 +21,6 @@ class PoktanDetailScreen extends StatefulWidget {
 
 class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
   late Future<Poktan> _group;
-  late Future<List<PoktanReport>> _reports;
 
   @override
   void initState() {
@@ -32,7 +30,6 @@ class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
 
   void _reload() {
     _group = widget.repository.getGroup(widget.groupId);
-    _reports = widget.repository.getReports(widget.groupId);
   }
 
   Future<void> _editGroup(Poktan group) async {
@@ -43,26 +40,6 @@ class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
       ),
     );
     if (mounted) setState(_reload);
-  }
-
-  Future<void> _addReport(Poktan group) async {
-    final reportId = await Navigator.of(context).push<int>(
-      MaterialPageRoute(
-        builder: (context) =>
-            PoktanReportFormScreen(group: group, repository: widget.repository),
-      ),
-    );
-    if (mounted && reportId != null) {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (context) => PoktanReportDetailScreen(
-            reportId: reportId,
-            repository: widget.repository,
-          ),
-        ),
-      );
-      if (mounted) setState(_reload);
-    }
   }
 
   Future<void> _changeState(String state) async {
@@ -180,77 +157,6 @@ class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('Ubah data kelompok'),
               ),
-              if (group.recordState == 'active') ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () => _addReport(group),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Buat laporan distribusi'),
-                ),
-              ],
-              const SizedBox(height: 28),
-              Text(
-                'Riwayat distribusi',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              FutureBuilder<List<PoktanReport>>(
-                future: _reports,
-                builder: (context, reportSnapshot) {
-                  if (reportSnapshot.hasError) {
-                    return const Text('Riwayat laporan tidak bisa dibuka.');
-                  }
-                  if (!reportSnapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final reports = reportSnapshot.data!;
-                  if (reports.isEmpty) {
-                    return Text(
-                      'Belum ada laporan distribusi.',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    );
-                  }
-                  return Card(
-                    child: Column(
-                      children: [
-                        for (
-                          var index = 0;
-                          index < reports.length;
-                          index++
-                        ) ...[
-                          ListTile(
-                            leading: const ExcludeSemantics(
-                              child: Icon(
-                                Icons.receipt_long_outlined,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            title: Text(
-                              '${reports[index].quantity} ${reports[index].unit}',
-                            ),
-                            subtitle: Text(
-                              _formatDate(reports[index].reportDate),
-                            ),
-                            trailing: const ExcludeSemantics(
-                              child: Icon(Icons.chevron_right_rounded),
-                            ),
-                            onTap: () => Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (context) => PoktanReportDetailScreen(
-                                  reportId: reports[index].id!,
-                                  repository: widget.repository,
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (index < reports.length - 1) const Divider(),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
               const SizedBox(height: 28),
               if (group.recordState == 'active')
                 OutlinedButton.icon(
@@ -277,9 +183,7 @@ class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
                 TextButton.icon(
                   onPressed: () => _confirmChangeState(
                     title: 'Pindahkan ke sampah?',
-                    message:
-                        'Kelompok bisa dipulihkan dari sampah. '
-                        'Riwayat distribusi tetap tersimpan.',
+                    message: 'Kelompok bisa dipulihkan dari sampah.',
                     state: 'trash',
                   ),
                   icon: const Icon(
@@ -294,25 +198,6 @@ class _PoktanDetailScreenState extends State<PoktanDetailScreen> {
         },
       ),
     );
-  }
-
-  String _formatDate(String value) {
-    final date = DateTime.parse(value);
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 }
 

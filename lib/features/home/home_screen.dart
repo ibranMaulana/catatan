@@ -17,7 +17,7 @@ class HomeScreen extends StatelessWidget {
     final modules = AppModule.values;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Catatan Bapak')),
+      appBar: AppBar(title: const Text('Catatan')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),

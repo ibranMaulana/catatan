@@ -42,3 +42,19 @@ class PayrollPeriod {
   int get totalWages =>
       workers.fold<int>(0, (total, worker) => total + (worker.wageAmount ?? 0));
 }
+
+class PayrollPeriodRange {
+  const PayrollPeriodRange({required this.startDate, required this.endDate});
+
+  final DateTime startDate;
+  final DateTime endDate;
+
+  factory PayrollPeriodRange.forDate(DateTime date) {
+    final today = DateTime(date.year, date.month, date.day);
+    final monday = today.subtract(Duration(days: date.weekday - 1));
+    return PayrollPeriodRange(
+      startDate: monday,
+      endDate: monday.add(const Duration(days: 5)),
+    );
+  }
+}

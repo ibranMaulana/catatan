@@ -9,6 +9,28 @@ import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  test('suggests a Monday-to-Saturday period for the workweek', () {
+    final monday = PayrollPeriodRange.forDate(DateTime(2026, 12, 14));
+    expect(monday.startDate, DateTime(2026, 12, 14));
+    expect(monday.endDate, DateTime(2026, 12, 19));
+
+    final friday = PayrollPeriodRange.forDate(DateTime(2026, 12, 18));
+    expect(friday.startDate, DateTime(2026, 12, 14));
+    expect(friday.endDate, DateTime(2026, 12, 19));
+
+    final saturday = PayrollPeriodRange.forDate(DateTime(2026, 12, 19));
+    expect(saturday.startDate, DateTime(2026, 12, 14));
+    expect(saturday.endDate, DateTime(2026, 12, 19));
+
+    final sunday = PayrollPeriodRange.forDate(DateTime(2026, 12, 20));
+    expect(sunday.startDate, DateTime(2026, 12, 14));
+    expect(sunday.endDate, DateTime(2026, 12, 19));
+
+    final nextMonday = PayrollPeriodRange.forDate(DateTime(2026, 12, 21));
+    expect(nextMonday.startDate, DateTime(2026, 12, 21));
+    expect(nextMonday.endDate, DateTime(2026, 12, 26));
+  });
+
   late Directory temporaryDirectory;
   late AppDatabase appDatabase;
   late PayrollRepository repository;
@@ -138,5 +160,6 @@ void main() {
     expect(text, contains('Sutanto Adhi : 6hr ~ 48 jam = 690k'));
     expect(text, contains('Total = 2.220k'));
     expect(PayrollReportFormatter.formatAmount(12345), 'Rp12.345');
+    expect(PayrollReportFormatter.formatAmount(0), 'Rp0');
   });
 }

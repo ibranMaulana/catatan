@@ -57,6 +57,7 @@ abstract final class PoktanReportFormatter {
     if (group.description.isNotEmpty) {
       lines.addAll(['', 'Keterangan : ${group.description}']);
     }
+    lines.addAll(['', 'Distribusi Sebanyak :']);
     return lines.join('\n');
   }
 

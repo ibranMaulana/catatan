@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_theme.dart';
 import 'poktan_form_screen.dart';
 import 'poktan_models.dart';
+import 'poktan_report_formatter.dart';
 import 'poktan_repository.dart';
 import 'poktan_detail_screen.dart';
 
@@ -64,6 +66,25 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
       ),
     );
     if (mounted) _refresh();
+  }
+
+  Future<void> _copyGroupReport(Poktan group) async {
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: PoktanReportFormatter.formatGroup(group)),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Format laporan kelompok disalin.')),
+        );
+      }
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Teks belum bisa disalin. Coba lagi.')),
+        );
+      }
+    }
   }
 
   @override
@@ -150,28 +171,46 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
                         group.regency,
                       ].where((part) => part.isNotEmpty).join(', ');
                       return Card(
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          leading: const ExcludeSemantics(
-                            child: Icon(
-                              Icons.groups_outlined,
-                              color: AppColors.primary,
-                              size: 30,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              leading: const ExcludeSemantics(
+                                child: Icon(
+                                  Icons.groups_outlined,
+                                  color: AppColors.primary,
+                                  size: 30,
+                                ),
+                              ),
+                              title: Text(group.name),
+                              subtitle: Text(
+                                location.isEmpty
+                                    ? 'Alamat belum diisi'
+                                    : location,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: const ExcludeSemantics(
+                                child: Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 28,
+                                ),
+                              ),
+                              onTap: () => _openGroup(group),
                             ),
-                          ),
-                          title: Text(group.name),
-                          subtitle: Text(
-                            location.isEmpty ? 'Alamat belum diisi' : location,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: const ExcludeSemantics(
-                            child: Icon(Icons.chevron_right_rounded, size: 28),
-                          ),
-                          onTap: () => _openGroup(group),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              child: OutlinedButton.icon(
+                                onPressed: () => _copyGroupReport(group),
+                                icon: const Icon(Icons.copy_rounded),
+                                label: const Text('Salin teks'),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },

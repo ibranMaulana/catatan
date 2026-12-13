@@ -29,7 +29,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     try {
       final bytes = await _service.createBackupBytes();
       final uri = await FilePicker.saveFile(
-        dialogTitle: 'Simpan backup Catatan Bapak',
+        dialogTitle: 'Simpan backup Catatan',
         fileName: _service.createFileName(),
         mimeType: 'application/vnd.sqlite3',
         bytes: bytes,
@@ -54,7 +54,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/vnd.sqlite3')],
-          subject: 'Backup Catatan Bapak',
+          subject: 'Backup Catatan',
         ),
       );
       if (!mounted) return;
@@ -75,7 +75,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     List<PlatformFile> selection;
     try {
       selection = await FilePicker.pickFiles(
-        dialogTitle: 'Pilih file backup Catatan Bapak',
+        dialogTitle: 'Pilih file backup Catatan',
         type: FileType.custom,
         allowedExtensions: const ['db', 'sqlite', 'sqlite3'],
       );
@@ -186,8 +186,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             _BackupActionCard(
               icon: Icons.restore_rounded,
               title: 'Pulihkan dari file backup',
-              description:
-                  'Pilih file .db yang dibuat oleh aplikasi Catatan Bapak.',
+              description: 'Pilih file .db yang dibuat oleh aplikasi Catatan.',
               buttonLabel: 'Pilih file backup',
               onPressed: _busy ? null : _restoreBackup,
             ),

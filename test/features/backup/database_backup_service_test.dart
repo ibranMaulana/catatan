@@ -33,6 +33,13 @@ void main() {
     await temporaryDirectory.delete(recursive: true);
   });
 
+  test('uses the Catatan name and timestamp for backup files', () {
+    expect(
+      service.createFileName(DateTime(2026, 12, 13, 9, 4, 5)),
+      'catatan_backup_20261213_090405.db',
+    );
+  });
+
   test(
     'restores a valid backup and preserves the previous database file',
     () async {

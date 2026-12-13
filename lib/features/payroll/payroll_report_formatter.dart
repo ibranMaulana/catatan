@@ -44,6 +44,7 @@ abstract final class PayrollReportFormatter {
   }
 
   static String formatAmount(int amount) {
+    if (amount == 0) return 'Rp0';
     if (amount % 1000 != 0) return 'Rp${_groupDigits(amount)}';
     return '${_groupDigits(amount ~/ 1000)}k';
   }
