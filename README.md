@@ -42,7 +42,7 @@ terhubung ke database SQLite atau data Android.
 
 APK release dibuat oleh GitHub Actions saat perubahan dikirim ke branch `main`, atau saat workflow `Android APK` dijalankan manual. Unduh `catatan-release-apk` dari bagian **Artifacts** pada workflow run. Build APK tidak dijalankan di laptop.
 
-Versi aplikasi saat ini `0.2.0` dengan version code `2`. Keduanya diatur pada
+Versi aplikasi saat ini `0.2.1` dengan version code `3`. Keduanya diatur pada
 baris `version` di `pubspec.yaml`; naikkan angka setelah tanda `+` setiap kali
 menerbitkan APK baru. Agar APK dapat dipasang sebagai pembaruan, application ID
 dan kunci penandatangan harus tetap sama. Application ID Catatan dipertahankan;
@@ -74,11 +74,16 @@ Gunakan **Arsip dan pengaturan** untuk membuka arsip/sampah atau backup/pemuliha
 
 ## Modul
 
-- **Poktan** — simpan kelompok tani dan salin format laporan dengan kolom jumlah distribusi kosong untuk diisi manual.
+- **Poktan** — simpan kelompok tani, impor data awal dari file JSON lokal, dan salin format laporan dengan kolom jumlah distribusi kosong untuk diisi manual. Impor awal hanya berjalan sekali saat daftar Poktan kosong; tautan lokasi dikosongkan dan data jumlah distribusi diabaikan.
 - **Kas** — catat pemasukan/pengeluaran; saldo dihitung dari transaksi aktif.
 - **Gaji mingguan** — periode otomatis Senin–Sabtu untuk pembayaran Sabtu, dengan rekap disiapkan paling lambat Jumat; nama petugas disalin dari rekap sebelumnya, sedangkan hari, jam, dan upah diisi ulang.
 - **Catatan bebas** — simpan catatan tanpa batas panjang buatan aplikasi, cari, arsipkan, atau pulihkan.
 - **Arsip dan sampah** — pulihkan catatan dan salin teks; penghapusan permanen meminta konfirmasi.
 - **Backup/pemulihan** — simpan atau bagikan salinan database lokal, lalu pulihkan dari file yang tervalidasi.
+
+Untuk memuat data Poktan awal, simpan daftar sebagai file `.json` atau `.txt`
+yang isinya berupa array JSON. Buka Poktan saat daftar masih kosong, tekan
+**Impor data JSON**, lalu pilih file dari perangkat. File data tidak disertakan
+di aplikasi atau repository.
 
 Test dan analisis lokal tidak menjalankan build APK. Pemulihan pada perangkat Android lain belum diuji secara fisik.

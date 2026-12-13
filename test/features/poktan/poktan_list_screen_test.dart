@@ -34,6 +34,20 @@ void main() {
     expect(find.text('Tambah kelompok'), findsOneWidget);
     expect(find.text('Salin teks'), findsOneWidget);
   });
+
+  testWidgets('offers local JSON import when the active list is empty', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: PoktanListScreen(repository: _FakePoktanRepository(const [])),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Impor data JSON'), findsOneWidget);
+  });
 }
 
 class _FakePoktanRepository extends PoktanRepository {

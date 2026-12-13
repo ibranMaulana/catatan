@@ -55,6 +55,68 @@ void main() {
     expect((await repository.getGroups(archived: true)).single.id, id);
   });
 
+  test('imports groups atomically once into an empty Poktan table', () async {
+    final groups = [
+      const Poktan(name: 'Kelompok Contoh', village: 'Desa Contoh'),
+      const Poktan(name: 'Kelompok Contoh', village: 'Desa Contoh'),
+    ];
+
+    expect(await repository.importInitialGroups(groups), 2);
+    expect(await repository.getGroups(archived: false), hasLength(2));
+    expect(
+      (await repository.getGroups(archived: false))
+          .every((group) => group.recordState == 'active'),
+      isTrue,
+    );
+    await expectLater(
+      repository.importInitialGroups(groups),
+      throwsA(isA<StateError>()),
+    );
+    expect(await repository.getGroups(archived: false), hasLength(2));
+  });
+
+  test('refuses initial import when Poktan data already exists', () async {
+    await repository.saveGroup(const Poktan(name: 'Data Lama'));
+
+    await expectLater(
+      repository.importInitialGroups([const Poktan(name: 'Data Impor')]),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      (await repository.getGroups(archived: false)).map((group) => group.name),
+      ['Data Lama'],
+    );
+  });
+
+  test('rolls back every row when an imported row fails', () async {
+    final database = await appDatabase.database;
+    await database.execute('''
+      CREATE TRIGGER reject_test_group
+      BEFORE INSERT ON poktan
+      WHEN NEW.name = 'Gagal'
+      BEGIN
+        SELECT RAISE(ABORT, 'test import failure');
+      END
+    ''');
+
+    await expectLater(
+      repository.importInitialGroups([
+        const Poktan(name: 'Kelompok Aman'),
+        const Poktan(name: 'Gagal'),
+      ]),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await database.query('poktan'), isEmpty);
+    expect(
+      await database.query(
+        'app_settings',
+        where: 'key = ?',
+        whereArgs: ['poktan_initial_json_import_v1'],
+      ),
+      isEmpty,
+    );
+  });
+
   test(
     'stores a report snapshot and formats it independently of later edits',
     () async {

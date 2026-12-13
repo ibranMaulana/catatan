@@ -1,8 +1,14 @@
+import 'dart:io';
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../app/app_theme.dart';
 import 'poktan_form_screen.dart';
+import 'poktan_import_parser.dart';
 import 'poktan_models.dart';
 import 'poktan_report_formatter.dart';
 import 'poktan_repository.dart';
@@ -22,6 +28,7 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
   late Future<List<Poktan>> _groups;
   final _searchController = TextEditingController();
   bool _showArchived = false;
+  bool _importing = false;
 
   @override
   void initState() {
@@ -58,6 +65,91 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
     if (mounted) _refresh();
   }
 
+  Future<void> _importGroups() async {
+    PlatformFile? selection;
+    try {
+      selection = await FilePicker.pickFile(
+        dialogTitle: 'Pilih file JSON atau teks data Poktan',
+        type: FileType.custom,
+        allowedExtensions: const ['json', 'txt'],
+      );
+    } on PlatformException {
+      if (mounted) _showMessage('File JSON tidak bisa dibuka. Coba lagi.');
+      return;
+    }
+    if (!mounted) return;
+    if (selection == null) return;
+
+    final Uint8List bytes;
+    try {
+      bytes = await selection.xFile.readAsBytes();
+    } on PlatformException {
+      if (mounted) {
+        _showMessage('File tidak bisa dibaca. Coba pilih file JSON lain.');
+      }
+      return;
+    } on FileSystemException {
+      if (mounted) {
+        _showMessage('File tidak bisa dibaca. Coba pilih file JSON lain.');
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    final List<Poktan> groups;
+    try {
+      groups = PoktanImportParser.parse(utf8.decode(bytes));
+    } on FormatException catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    }
+    if (!mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Impor data kelompok?'),
+        content: Text(
+          'File berisi ${groups.length} kelompok. Data akan masuk ke daftar '
+          'aktif. Impor hanya bisa dilakukan saat daftar Poktan masih kosong. '
+          'Jumlah distribusi tidak ikut diimpor.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Impor data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _importing = true);
+    try {
+      final importedCount = await _repository.importInitialGroups(groups);
+      if (!mounted) return;
+      _showMessage('$importedCount kelompok berhasil diimpor.');
+      _refresh();
+    } on StateError catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on DatabaseException {
+      if (mounted) {
+        _showMessage('Data belum berhasil diimpor. Data lama tetap aman.');
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _openGroup(Poktan group) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -92,7 +184,7 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Poktan')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addGroup,
+        onPressed: _importing ? null : _addGroup,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Tambah kelompok'),
       ),
@@ -155,6 +247,8 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
                     return _EmptyGroups(
                       archived: _showArchived,
                       searching: _searchController.text.trim().isNotEmpty,
+                      onImport: _importing ? null : _importGroups,
+                      importing: _importing,
                     );
                   }
 
@@ -226,26 +320,54 @@ class _PoktanListScreenState extends State<PoktanListScreen> {
 }
 
 class _EmptyGroups extends StatelessWidget {
-  const _EmptyGroups({required this.archived, required this.searching});
+  const _EmptyGroups({
+    required this.archived,
+    required this.searching,
+    required this.onImport,
+    required this.importing,
+  });
 
   final bool archived;
   final bool searching;
+  final VoidCallback? onImport;
+  final bool importing;
 
   @override
   Widget build(BuildContext context) {
+    final isInitialEmpty = !archived && !searching;
     final message = searching
         ? 'Kelompok tidak ditemukan. Coba kata lain.'
         : archived
         ? 'Belum ada kelompok yang diarsipkan.'
-        : 'Belum ada kelompok tani. Tekan “Tambah kelompok” untuk mulai.';
+        : 'Belum ada kelompok tani. Impor data awal atau tambah kelompok.';
 
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
-        child: Text(
-          message,
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              style: Theme.of(context).textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            if (isInitialEmpty) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: onImport,
+                icon: importing
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.file_upload_outlined),
+                label: Text(
+                  importing ? 'Sedang mengimpor…' : 'Impor data JSON',
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

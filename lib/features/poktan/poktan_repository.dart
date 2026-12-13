@@ -5,7 +5,64 @@ class PoktanRepository {
   PoktanRepository({AppDatabase? appDatabase})
     : _appDatabase = appDatabase ?? AppDatabase.instance;
 
+  static const _initialImportSettingKey = 'poktan_initial_json_import_v1';
+
   final AppDatabase _appDatabase;
+
+  Future<int> importInitialGroups(List<Poktan> groups) async {
+    if (groups.isEmpty || groups.any((group) => group.name.trim().isEmpty)) {
+      throw ArgumentError.value(groups, 'groups', 'Data kelompok tidak valid.');
+    }
+
+    final database = await _appDatabase.database;
+    return database.transaction((transaction) async {
+      final previousImport = await transaction.query(
+        'app_settings',
+        where: 'key = ?',
+        whereArgs: [_initialImportSettingKey],
+        limit: 1,
+      );
+      if (previousImport.isNotEmpty) {
+        throw StateError('Impor data Poktan awal sudah pernah dilakukan.');
+      }
+
+      final countRows = await transaction.rawQuery(
+        'SELECT COUNT(*) AS count FROM poktan',
+      );
+      final existingCount = countRows.single['count'] as int;
+      if (existingCount > 0) {
+        throw StateError(
+          'Impor awal hanya bisa dilakukan jika daftar Poktan masih kosong. '
+          'Data yang sudah ada tidak diubah.',
+        );
+      }
+
+      final now = DateTime.now().toUtc().toIso8601String();
+      for (final group in groups) {
+        await transaction.insert('poktan', {
+          'name': group.name.trim(),
+          'hamlet': group.hamlet.trim(),
+          'village': group.village.trim(),
+          'district': group.district.trim(),
+          'regency': group.regency.trim(),
+          'contact_name': group.contactName.trim(),
+          'phone': group.phone.trim(),
+          'delivery_location': group.deliveryLocation.trim(),
+          'description': group.description.trim(),
+          'record_state': 'active',
+          'created_at': now,
+          'updated_at': now,
+        });
+      }
+
+      await transaction.insert('app_settings', {
+        'key': _initialImportSettingKey,
+        'value': groups.length.toString(),
+        'updated_at': now,
+      });
+      return groups.length;
+    });
+  }
 
   Future<List<Poktan>> getGroups({
     required bool archived,
